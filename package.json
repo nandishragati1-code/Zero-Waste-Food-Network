@@ -1,0 +1,14 @@
+{
+  "name": "zero-waste-food-network",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero Waste Food Network with Netlify Functions and Netlify Database (Postgres)",
+  "engines": {
+    "node": ">=20.12.2"
+  },
+  "dependencies": {
+    "@netlify/database": "latest",
+    "@netlify/functions": "latest"
+  }
+}
