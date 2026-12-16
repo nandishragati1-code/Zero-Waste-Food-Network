@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zero Waste Food Network</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <a href="#browse" class="brand" data-nav="browse">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+          </span>
+          <span class="brand-copy">
+            <strong>Zero Waste Food Network</strong>
+            <small>Community surplus sharing</small>
+          </span>
+        </a>
+
+        <nav class="main-nav" aria-label="Primary navigation">
+          <button type="button" id="nav-btn-browse" class="nav-btn is-active" data-view="browse">Browse Food</button>
+          <button type="button" id="nav-btn-post" class="nav-btn" data-view="post" hidden>Post Food</button>
+          <button type="button" id="nav-btn-requests" class="nav-btn" data-view="requests" hidden>
+            <span id="nav-label-requests">Requests &amp; Pickups</span>
+            <span id="nav-badge-requests" class="nav-count" hidden>0</span>
+          </button>
+          <button type="button" id="nav-btn-account" class="nav-btn" data-view="account" hidden>
+            <span id="nav-label-account">Profile &amp; OTP</span>
+          </button>
+          <button type="button" id="nav-btn-admin" class="nav-btn" data-view="admin" hidden>Admin Console</button>
+        </nav>
+
+        <div class="account-controls">
+          <button type="button" id="btn-open-auth" class="btn btn-primary btn-sm">Sign in / Register</button>
+          <button type="button" id="active-user-pill" class="user-pill" hidden title="Manage profile &amp; sign out">
+            <span id="pill-user-name" class="user-pill-name"></span>
+            <span id="pill-user-badge" class="trust-badge"></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <section class="trust-banner" aria-label="Information verification and privacy notice">
+      <div class="container trust-banner-inner">
+        <div class="trust-legend">
+          <span class="trust-badge trust-confirmed">Confirmed: Phone OTP</span>
+          <span class="trust-badge trust-self">Self-reported: Name, group, handling &amp; area</span>
+        </div>
+        <p class="trust-note">
+          Households &amp; informal donors welcome (no business license needed). Exact pickup addresses &amp; phone numbers stay hidden until a request is approved.
+        </p>
+      </div>
+    </section>
+
+    <main class="container main-content">
+      <!-- Simulated SMS Notification Bar for Demo OTP Testing -->
+      <div id="sms-sim-banner" class="sms-banner" role="status" aria-live="polite" hidden>
+        <div>
+          <strong>Simulated SMS Code:</strong>
+          <span id="sms-sim-text"></span>
+        </div>
+        <button type="button" id="btn-dismiss-sms" class="btn-icon" aria-label="Dismiss SMS code">&times;</button>
+      </div>
+
+      <div id="suspended-banner" class="callout-card callout-danger" role="alert" hidden>
+        <div>
+          <strong>Account Suspended</strong>
+          <div class="muted">A network coordinator has suspended this account. You cannot post food or submit/approve requests.</div>
+        </div>
+      </div>
+
+      <!-- VIEW 1: BROWSE FOOD -->
+      <section id="view-browse" class="view-section">
+        <div class="hero-stage">
+          <div class="hero-glow" aria-hidden="true"></div>
+          <div class="hero-content">
+            <div class="hero-copy">
+              <span class="hero-eyebrow">
+                <span class="pulse-dot" aria-hidden="true"></span>
+                Verified Community Surplus Network
+              </span>
+              <h1>Rescuing surplus food, one verified pickup at a time.</h1>
+              <p class="hero-subtitle">Households, community gardens, and local organizations share edible surplus directly with NGOs &amp; mutual-aid groups—with OTP phone checks and handover PINs.</p>
+            </div>
+            <div id="hero-actions" class="hero-actions">
+              <button type="button" class="btn btn-hero-primary" data-jump-auth="register-donor">Donate Surplus Food</button>
+              <button type="button" class="btn btn-hero-ghost" data-jump-auth="login">Sign in as NGO / Admin</button>
+            </div>
+          </div>
+
+          <div id="stats-strip" class="stats-strip hero-stats" aria-label="Network summary"></div>
+        </div>
+
+        <div class="section-bar">
+          <h2>Available Surplus Food</h2>
+          <span class="muted">Filter by category, storage, or OTP-confirmed donors</span>
+        </div>
+
+        <div class="filter-bar card">
+          <div id="category-pills" class="category-pills" role="group" aria-label="Quick category filter">
+            <button type="button" class="cat-pill is-active" data-cat-pill="all">All Food</button>
+            <button type="button" class="cat-pill" data-cat-pill="Prepared Meals">Prepared Meals</button>
+            <button type="button" class="cat-pill" data-cat-pill="Fresh Produce">Fresh Produce</button>
+            <button type="button" class="cat-pill" data-cat-pill="Bakery &amp; Bread">Bakery &amp; Bread</button>
+            <button type="button" class="cat-pill" data-cat-pill="Packaged Goods">Packaged Goods</button>
+            <button type="button" class="cat-pill" data-cat-pill="Dairy &amp; Chilled">Dairy &amp; Chilled</button>
+          </div>
+          <div class="filter-grid">
+            <div class="field">
+              <label for="filter-search">Search food or area</label>
+              <input type="search" id="filter-search" placeholder="e.g. bread, produce, Maple District...">
+            </div>
+            <div class="field">
+              <label for="filter-category">Category</label>
+              <select id="filter-category">
+                <option value="all">All categories</option>
+                <option value="Prepared Meals">Prepared Meals</option>
+                <option value="Fresh Produce">Fresh Produce</option>
+                <option value="Bakery &amp; Bread">Bakery &amp; Bread</option>
+                <option value="Packaged Goods">Packaged Goods</option>
+                <option value="Dairy &amp; Chilled">Dairy &amp; Chilled</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filter-storage">Storage</label>
+              <select id="filter-storage">
+                <option value="all">Any storage</option>
+                <option value="Room temperature">Room temperature</option>
+                <option value="Refrigerated">Refrigerated</option>
+                <option value="Frozen">Frozen</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filter-status">Status</label>
+              <select id="filter-status">
+                <option value="available">Available only</option>
+                <option value="all">All statuses</option>
+              </select>
+            </div>
+          </div>
+          <label class="checkbox-inline">
+            <input type="checkbox" id="filter-verified-only">
+            <span>Only show donors with OTP-confirmed phone numbers</span>
+          </label>
+        </div>
+
+        <div id="listings-grid" class="listings-grid"></div>
+      </section>
+
+      <!-- VIEW 2: POST FOOD -->
+      <section id="view-post" class="view-section" hidden>
+        <div class="page-head">
+          <div>
+            <h1>Post Surplus Edible Food</h1>
+            <p class="subtitle">Share surplus food from your home kitchen, community event, or organization—no business license required.</p>
+          </div>
+        </div>
+
+        <div id="post-gate-banner" class="callout-card" hidden></div>
+
+        <form id="post-food-form" class="card form-card" novalidate>
+          <div class="form-section">
+            <h2>1. Food Details <span class="trust-badge trust-self">Self-reported by donor</span></h2>
+            <div class="form-grid">
+              <div class="field field-span-2">
+                <label for="post-title">Food item / meal title *</label>
+                <input type="text" id="post-title" required placeholder="e.g. Vegetarian Rice &amp; Bean Trays, Fresh Apples">
+              </div>
+              <div class="field">
+                <label for="post-category">Category *</label>
+                <select id="post-category" required>
+                  <option value="Prepared Meals">Prepared Meals</option>
+                  <option value="Fresh Produce">Fresh Produce</option>
+                  <option value="Bakery &amp; Bread">Bakery &amp; Bread</option>
+                  <option value="Packaged Goods">Packaged Goods</option>
+                  <option value="Dairy &amp; Chilled">Dairy &amp; Chilled</option>
+                </select>
+              </div>
+              <div class="field field-split">
+                <div>
+                  <label for="post-qty">Quantity *</label>
+                  <input type="number" id="post-qty" min="1" step="1" required placeholder="15">
+                </div>
+                <div>
+                  <label for="post-unit">Unit *</label>
+                  <input type="text" id="post-unit" required value="servings" placeholder="servings, kg, boxes">
+                </div>
+              </div>
+              <div class="field field-span-2">
+                <label for="post-description">Description</label>
+                <textarea id="post-description" rows="2" placeholder="Describe packaging, freshness, or how it was prepared/stored."></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h2>2. Handling &amp; Safety Info <span class="trust-badge trust-self">Self-reported</span></h2>
+            <div class="form-grid">
+              <div class="field">
+                <label for="post-storage">Storage condition *</label>
+                <select id="post-storage" required>
+                  <option value="Refrigerated">Refrigerated</option>
+                  <option value="Room temperature">Room temperature</option>
+                  <option value="Frozen">Frozen</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="post-best-before">Use-by / best-before</label>
+                <input type="text" id="post-best-before" placeholder="e.g. Today 21:00 or 2026-12-06">
+              </div>
+              <div class="field field-span-2">
+                <label for="post-allergens">Allergen info</label>
+                <input type="text" id="post-allergens" placeholder="e.g. Contains wheat and sesame; nut-free">
+              </div>
+              <div class="field field-span-2">
+                <label>Dietary tags (optional)</label>
+                <div class="chip-checkboxes">
+                  <label class="chip-check"><input type="checkbox" name="dietary" value="Vegetarian"> Vegetarian</label>
+                  <label class="chip-check"><input type="checkbox" name="dietary" value="Vegan"> Vegan</label>
+                  <label class="chip-check"><input type="checkbox" name="dietary" value="Halal"> Halal</label>
+                  <label class="chip-check"><input type="checkbox" name="dietary" value="Gluten-Free"> Gluten-Free</label>
+                  <label class="chip-check"><input type="checkbox" name="dietary" value="Dairy-Free"> Dairy-Free</label>
+                </div>
+              </div>
+              <div class="field field-span-2">
+                <label for="post-safety-note">Handling notes</label>
+                <textarea id="post-safety-note" rows="2" placeholder="e.g. Cooked at 10:00 today, kept chilled in sealed containers."></textarea>
+              </div>
+              <div class="field field-span-2">
+                <label for="post-photo-input">Food photo proof * <span class="trust-badge trust-self">Self-reported photo</span></label>
+                <div id="photo-dropzone" class="photo-dropzone">
+                  <input type="file" id="post-photo-input" accept="image/*" capture="environment">
+                  <div class="photo-dropzone-copy">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                    <div>
+                      <strong>Upload or capture a live photo of the food</strong>
+                      <span>Required to prevent fake postings · Auto-compressed in browser</span>
+                    </div>
+                  </div>
+                </div>
+                <div id="post-photo-preview-wrap" class="photo-preview-wrap" hidden>
+                  <img id="post-photo-preview" alt="Selected food preview">
+                  <div class="photo-preview-meta">
+                    <strong>Photo ready</strong>
+                    <span class="muted">Attached as self-reported proof</span>
+                  </div>
+                  <button type="button" id="btn-clear-photo" class="btn btn-ghost btn-sm">Remove</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h2>3. Pickup Time &amp; Careful Location Sharing</h2>
+            <div class="form-grid">
+              <div class="field">
+                <label for="post-date">Pickup date *</label>
+                <input type="date" id="post-date" required>
+              </div>
+              <div class="field field-split">
+                <div>
+                  <label for="post-start">From *</label>
+                  <input type="time" id="post-start" required value="16:00">
+                </div>
+                <div>
+                  <label for="post-end">Until *</label>
+                  <input type="time" id="post-end" required value="19:00">
+                </div>
+              </div>
+              <div class="field field-span-2">
+                <label for="post-area">Public area / neighborhood * <span class="hint-inline">(shown on listings)</span></label>
+                <input type="text" id="post-area" required placeholder="e.g. Maple District (near Elm St)">
+              </div>
+              <div class="field field-span-2">
+                <label for="post-address">Exact pickup address * <span class="hint-inline">(hidden until you approve an NGO/group)</span></label>
+                <input type="text" id="post-address" required placeholder="Street address, apartment/door, or community hall entrance">
+              </div>
+              <div class="field field-span-2">
+                <label for="post-instructions">Private pickup instructions <span class="hint-inline">(hidden until approved)</span></label>
+                <input type="text" id="post-instructions" placeholder="e.g. Ring bell #2B, bring insulated crates">
+              </div>
+              <div class="field field-span-2">
+                <div class="privacy-split-note">
+                  <div>
+                    <strong>Public on Browse Food:</strong> Food title, photo, handling info, pickup window, and general area.
+                  </div>
+                  <div>
+                    <strong>Locked until approved:</strong> Exact street address, door instructions, and your phone number.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <label class="checkbox-inline attestation-box">
+              <input type="checkbox" id="post-attestation" required>
+              <span><strong>Authenticity &amp; Safety Attestation:</strong> I confirm this surplus edible food is genuinely available right now, matches the photo and quantity above, and has been handled safely. Fake or misleading postings may result in account suspension.</span>
+            </label>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" id="btn-submit-listing" class="btn btn-primary">Publish Food Listing</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- VIEW 3: REQUESTS & PICKUPS -->
+      <section id="view-requests" class="view-section" hidden>
+        <div class="page-head">
+          <div>
+            <h1>Requests &amp; Pickup Coordination</h1>
+            <p id="requests-subtitle" class="subtitle">Review incoming food requests, approve pickups, and coordinate handover details.</p>
+          </div>
+        </div>
+        <div id="requests-container"></div>
+      </section>
+
+      <!-- VIEW 4: ACCOUNT & OTP -->
+      <section id="view-account" class="view-section" hidden>
+        <div class="page-head">
+          <div>
+            <h1 id="account-page-title">Sign In or Register</h1>
+            <p id="account-page-subtitle" class="subtitle">Join as a food donor or NGO/community group, or sign in to access your workspace.</p>
+          </div>
+        </div>
+
+        <div class="account-layout account-single-col">
+          <div id="account-profile-card" class="card" hidden>
+            <div class="card-head-row">
+              <h2>Your Profile</h2>
+              <button type="button" id="btn-logout" class="btn btn-ghost btn-sm">Sign out</button>
+            </div>
+            <form id="profile-form" class="stack-form">
+              <div class="field">
+                <label for="prof-name">Display name <span class="trust-badge trust-self">Self-reported</span></label>
+                <input type="text" id="prof-name" required>
+              </div>
+              <div class="field">
+                <label for="prof-kind">Account category <span class="trust-badge trust-self">Self-reported</span></label>
+                <select id="prof-kind"></select>
+              </div>
+              <div class="field">
+                <label for="prof-neighborhood">Neighborhood / general area <span class="trust-badge trust-self">Self-reported</span></label>
+                <input type="text" id="prof-neighborhood">
+              </div>
+              <div class="field">
+                <label for="prof-note">About your kitchen or group (no license required)</label>
+                <textarea id="prof-note" rows="2"></textarea>
+              </div>
+              <button type="submit" class="btn btn-secondary">Save Profile Details</button>
+            </form>
+
+            <div id="profile-otp-section">
+              <hr class="divider">
+
+              <div class="otp-box">
+                <div class="card-head-row">
+                  <h3>Phone Confirmation (One-Time Code)</h3>
+                  <span id="otp-status-badge" class="trust-badge"></span>
+                </div>
+                <p class="muted">Donors must confirm a phone number via real SMS one-time code before posting food. Enter in international E.164 format (e.g. <code>+14155552671</code>). Changing your phone number requires re-confirmation.</p>
+                <div class="otp-row">
+                  <input type="tel" id="otp-phone-input" placeholder="+14155552671">
+                  <button type="button" id="btn-send-otp" class="btn btn-secondary">Send SMS code</button>
+                </div>
+                <div id="otp-verify-row" class="otp-row" hidden>
+                  <input type="text" id="otp-code-input" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit OTP">
+                  <button type="button" id="btn-verify-otp" class="btn btn-primary">Confirm Phone</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="account-auth-card" class="card" hidden>
+            <div class="auth-tabs">
+              <button type="button" class="auth-tab is-active" data-auth-mode="register">Register</button>
+              <button type="button" class="auth-tab" data-auth-mode="login">Sign In</button>
+            </div>
+
+            <form id="register-form" class="stack-form">
+              <div class="field">
+                <label for="reg-role">I am joining as *</label>
+                <select id="reg-role" required>
+                  <option value="donor">Food Donor (household, community, or org)</option>
+                  <option value="recipient">NGO or Community Group (food redistribution)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="reg-kind">Type (no business license required) *</label>
+                <select id="reg-kind" required>
+                  <option value="household">Household / Individual</option>
+                  <option value="community">Informal Community Donor</option>
+                  <option value="organization">Local Organization / Kitchen</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="reg-name">Name or group name *</label>
+                <input type="text" id="reg-name" required placeholder="e.g. Jordan Rivera or Elm Street Mutual Aid">
+              </div>
+              <div class="field">
+                <label for="reg-phone">Phone number * <span class="hint-inline">(confirmed via OTP next)</span></label>
+                <input type="tel" id="reg-phone" required placeholder="+1 555 234 5678">
+              </div>
+              <div class="field">
+                <label for="reg-neighborhood">General neighborhood / area</label>
+                <input type="text" id="reg-neighborhood" placeholder="e.g. Cedar Park">
+              </div>
+              <div class="field">
+                <label for="reg-note">Short note (optional)</label>
+                <input type="text" id="reg-note" placeholder="e.g. Home cook or volunteer neighborhood pantry">
+              </div>
+              <div class="field">
+                <label for="reg-password">Password *</label>
+                <input type="password" id="reg-password" required minlength="4" placeholder="At least 4 characters">
+              </div>
+              <button type="submit" class="btn btn-primary">Create Account</button>
+            </form>
+
+            <form id="login-form" class="stack-form" hidden>
+              <div class="field">
+                <label for="login-phone">Phone number *</label>
+                <input type="tel" id="login-phone" required placeholder="+1 555 000 0000">
+              </div>
+              <div class="field">
+                <label for="login-password">Password *</label>
+                <input type="password" id="login-password" required placeholder="Enter your password">
+              </div>
+              <button type="submit" class="btn btn-primary">Sign In</button>
+            </form>
+          </div>
+
+          <details id="first-admin-setup-box" class="card demo-creds-details" hidden>
+            <summary>First-time Network Coordinator (Admin) setup</summary>
+            <p class="muted">No coordinator account exists yet. Create the initial Admin account; this option disappears automatically once created.</p>
+            <form id="setup-admin-form" class="stack-form">
+              <div class="field">
+                <label for="setup-admin-name">Coordinator name *</label>
+                <input type="text" id="setup-admin-name" required placeholder="e.g. Network Coordinator">
+              </div>
+              <div class="field">
+                <label for="setup-admin-phone">Phone number *</label>
+                <input type="tel" id="setup-admin-phone" required placeholder="+1 555 000 0000">
+              </div>
+              <div class="field">
+                <label for="setup-admin-password">Admin password * <span class="hint-inline">(min 6 chars)</span></label>
+                <input type="password" id="setup-admin-password" required minlength="6" placeholder="Choose a strong password">
+              </div>
+              <div class="field">
+                <label for="setup-admin-key">Setup key <span class="hint-inline">(if configured on server)</span></label>
+                <input type="password" id="setup-admin-key" placeholder="Optional unless ADMIN_SETUP_KEY is set">
+              </div>
+              <button type="submit" class="btn btn-secondary">Create Coordinator Account</button>
+            </form>
+          </details>
+        </div>
+      </section>
+
+      <!-- VIEW 5: ADMIN CONSOLE -->
+      <section id="view-admin" class="view-section" hidden>
+        <div class="page-head">
+          <div>
+            <h1>Admin Operations Console</h1>
+            <p class="subtitle">Network-wide oversight, OTP trust review, listing &amp; request moderation, and audited privacy access.</p>
+          </div>
+          <span class="trust-badge trust-confirmed">Admin Role Active</span>
+        </div>
+
+        <div id="admin-gate-notice" class="callout-card" hidden>
+          <div>
+            <strong>Admin access required</strong>
+            <div class="muted">Sign in with your Network Coordinator (Admin) account to manage network operations.</div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" data-jump="account">Sign in</button>
+        </div>
+
+        <div id="admin-console-content" hidden>
+          <div id="admin-metrics-strip" class="stats-strip admin-metrics-grid"></div>
+
+          <div class="admin-toolbar card">
+            <div class="admin-tabs" role="tablist" aria-label="Admin sections">
+              <button type="button" class="admin-tab is-active" data-admin-tab="users">Users &amp; OTP Trust</button>
+              <button type="button" class="admin-tab" data-admin-tab="listings">All Listings</button>
+              <button type="button" class="admin-tab" data-admin-tab="requests">All Requests</button>
+              <button type="button" class="admin-tab" data-admin-tab="reports">
+                Reports &amp; Flags
+                <span id="admin-reports-count" class="nav-count" hidden>0</span>
+              </button>
+              <button type="button" class="admin-tab" data-admin-tab="audit">Audit Log</button>
+            </div>
+            <div class="admin-search-wrap">
+              <input type="search" id="admin-search" placeholder="Filter by name, area, status, or ID...">
+            </div>
+          </div>
+
+          <div id="admin-panel-body" class="admin-panel-body"></div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+      <button type="button" id="mob-btn-browse" class="mob-nav-btn is-active" data-view="browse">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span>Browse</span>
+      </button>
+      <button type="button" id="mob-btn-post" class="mob-nav-btn" data-view="post" hidden>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
+        <span>Post</span>
+      </button>
+      <button type="button" id="mob-btn-requests" class="mob-nav-btn" data-view="requests" hidden>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span id="mob-label-requests">Pickups</span>
+        <span id="mob-badge-requests" class="nav-count" hidden>0</span>
+      </button>
+      <button type="button" id="mob-btn-account" class="mob-nav-btn" data-view="account">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span id="mob-label-account">Sign in</span>
+      </button>
+      <button type="button" id="mob-btn-admin" class="mob-nav-btn" data-view="admin" hidden>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>Admin</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL: REQUEST FOOD -->
+  <div id="modal-request" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-req-title">
+      <div class="modal-head">
+        <h2 id="modal-req-title">Request Surplus Food</h2>
+        <button type="button" class="btn-icon modal-close" data-close-modal="modal-request" aria-label="Close">&times;</button>
+      </div>
+      <div id="modal-req-listing-summary" class="modal-summary"></div>
+      <form id="request-food-form" class="stack-form">
+        <input type="hidden" id="req-listing-id">
+        <div class="field">
+          <label for="req-qty">Quantity needed *</label>
+          <input type="number" id="req-qty" min="1" step="1" required>
+        </div>
+        <div class="field">
+          <label for="req-arrival">Proposed arrival time *</label>
+          <input type="time" id="req-arrival" required>
+        </div>
+        <div class="field">
+          <label for="req-note">Note to donor (team, containers, transport) *</label>
+          <textarea id="req-note" rows="3" required placeholder="e.g. Volunteer van from Harbor Table can bring insulated crates."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-request">Cancel</button>
+          <button type="submit" class="btn btn-primary">Send Request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: RESPOND TO REQUEST -->
+  <div id="modal-respond" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-resp-title">
+      <div class="modal-head">
+        <h2 id="modal-resp-title">Respond to Request</h2>
+        <button type="button" class="btn-icon modal-close" data-close-modal="modal-respond" aria-label="Close">&times;</button>
+      </div>
+      <div id="modal-resp-summary" class="modal-summary"></div>
+      <form id="respond-request-form" class="stack-form">
+        <input type="hidden" id="resp-request-id">
+        <input type="hidden" id="resp-action">
+        <div class="field">
+          <label for="resp-note">Message to recipient (optional)</label>
+          <textarea id="resp-note" rows="3" placeholder="e.g. Packed in two sealed crates; knock at the side gate."></textarea>
+        </div>
+        <p id="resp-privacy-hint" class="muted"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-respond">Cancel</button>
+          <button type="submit" id="btn-resp-confirm" class="btn btn-primary">Confirm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: PICKUP COORDINATION -->
+  <div id="modal-coordination" class="modal-backdrop" hidden>
+    <div class="modal-card modal-card-wide" role="dialog" aria-modal="true" aria-labelledby="modal-coord-title">
+      <div class="modal-head">
+        <h2 id="modal-coord-title">Pickup Coordination</h2>
+        <button type="button" class="btn-icon modal-close" data-close-modal="modal-coordination" aria-label="Close">&times;</button>
+      </div>
+      <div id="modal-coord-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADMIN MODERATION ACTION -->
+  <div id="modal-admin-action" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-admin-action-title">
+      <div class="modal-head">
+        <h2 id="modal-admin-action-title">Admin Moderation Action</h2>
+        <button type="button" class="btn-icon modal-close" data-close-modal="modal-admin-action" aria-label="Close">&times;</button>
+      </div>
+      <div id="modal-admin-action-summary" class="modal-summary"></div>
+      <form id="admin-action-form" class="stack-form">
+        <input type="hidden" id="admin-act-kind">
+        <input type="hidden" id="admin-act-target-id">
+        <input type="hidden" id="admin-act-op">
+        <div class="field">
+          <label for="admin-act-reason">Reason (recorded in audit log) *</label>
+          <textarea id="admin-act-reason" rows="3" required placeholder="State clear operational or safety reason..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-admin-action">Cancel</button>
+          <button type="submit" id="btn-admin-act-submit" class="btn btn-primary">Confirm Action</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADMIN AUDITED REVEAL -->
+  <div id="modal-admin-reveal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-reveal-title">
+      <div class="modal-head">
+        <h2 id="modal-reveal-title">Audited Contact &amp; Pickup Reveal</h2>
+        <button type="button" class="btn-icon modal-close" data-close-modal="modal-admin-reveal" aria-label="Close">&times;</button>
+      </div>
+      <div id="modal-admin-reveal-body"></div>
+      <div class="modal-actions" style="margin-top: 1rem;">
+        <button type="button" class="btn btn-secondary" data-close-modal="modal-admin-reveal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: REPORT FAKE / SUSPICIOUS LISTING -->
+  <div id="modal-report" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-report-title">
+      <div class="modal-head">
+        <h2 id="modal-report-title">Report Suspicious or Fake Listing</h2>
+        <button type="button" class="btn-icon modal-close" data-close-modal="modal-report" aria-label="Close">&times;</button>
+      </div>
+      <div id="modal-report-summary" class="modal-summary"></div>
+      <form id="report-listing-form" class="stack-form">
+        <input type="hidden" id="report-listing-id">
+        <div class="field">
+          <label for="report-reason">Reason *</label>
+          <select id="report-reason" required>
+            <option value="">Select a reason...</option>
+            <option value="No food at pickup / no-show">No food at pickup / no-show</option>
+            <option value="Misleading or fake details">Misleading or fake details</option>
+            <option value="Unsafe or spoiled food">Unsafe or spoiled food</option>
+            <option value="Duplicate or spam posting">Duplicate or spam posting</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="report-details">Details for network coordinator (optional)</label>
+          <textarea id="report-details" rows="3" placeholder="Share what happened so an admin can review quickly..."></textarea>
+        </div>
+        <p class="muted" style="margin:0;">Listings with 2+ unique reports are automatically paused under review until checked by an admin.</p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-report">Cancel</button>
+          <button type="submit" class="btn btn-danger-outline">Submit Report</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: VERIFY HANDOVER PIN -->
+  <div id="modal-handover-pin" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-pin-title">
+      <div class="modal-head">
+        <h2 id="modal-pin-title">Confirm Physical Pickup (Handover PIN)</h2>
+        <button type="button" class="btn-icon modal-close" data-close-modal="modal-handover-pin" aria-label="Close">&times;</button>
+      </div>
+      <div id="modal-pin-summary" class="modal-summary"></div>
+      <form id="handover-pin-form" class="stack-form">
+        <input type="hidden" id="pin-request-id">
+        <div class="field">
+          <label for="pin-code-input">4-digit Handover PIN from donor *</label>
+          <input type="text" id="pin-code-input" maxlength="4" inputmode="numeric" required placeholder="e.g. 4821">
+          <span class="hint-inline">Ask the donor for their 4-digit handover PIN when collecting the food in person.</span>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-handover-pin">Cancel</button>
+          <button type="submit" class="btn btn-primary">Verify PIN &amp; Complete</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="db.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
